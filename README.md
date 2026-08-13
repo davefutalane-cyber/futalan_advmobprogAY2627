@@ -27,3 +27,11 @@ A Flutter Project that focuses on advance topics. Covering the web to mobile tra
   setState vs Provider:
 
   Natutunan ko na ang `setState()` ay mas bagay gamitin kapag simple and local changes lang, tulad ng counter. Ang `Provider` naman ay mas bagay gamitin kapag shared state, tulad ng theme mode, kasi kailangan siyang ma-access ng different parts ng app.
+
+- Lab Activity 2 - API:
+
+  Sa activity na ito, gumawa ako ng Flutter app na kumukuha ng product data mula sa API endpoint gamit ang service class. Ang `ProductService` ang responsable sa pag-request ng data, ang `Product` model naman ang nagco-convert ng JSON response into Dart objects, at ang screens ang nagpapakita ng data sa user interface.
+
+  Ginamit ang design pattern na may separate folders para sa `models`, `services`, `screens`, `providers`, at `widgets`. Mas organized ito dahil hiwalay ang data structure, API request, UI screens, app state, at reusable widgets. Kapag may kailangang baguhin, mas madaling hanapin kung saang file ito dapat i-update.
+
+  Nagdagdag din ako ng enhancements: search bar sa taas ng product list, details page kapag pinindot ang product card, at settings page kung saan nilipat ang dark/light mode switch. Ang theme switching ay gumagamit pa rin ng `Provider` dahil app state ito na nakakaapekto sa buong application.

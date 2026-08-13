@@ -1,129 +1,54 @@
+// packages
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
-// Starts the Flutter application and provides ThemeModel to all widgets.
-void main() {
-  runApp(
-    ChangeNotifierProvider(
-      create: (context) => ThemeModel(),
-      child: const MyApp(),
-    ),
-  );
+// screens
+import 'screens/home_screen.dart';
+import 'screens/settings_screen.dart';
+
+// providers
+import 'providers/theme_provider.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]).then((
+    _,
+  ) async {
+    await dotenv.load(fileName: 'assets/.env');
+    runApp(const RoblesAdvMobProg());
+  });
 }
 
-// Root widget of the application.
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class RoblesAdvMobProg extends StatelessWidget {
+  const RoblesAdvMobProg({super.key});
 
-  // Builds the MaterialApp and applies the selected theme.
   @override
   Widget build(BuildContext context) {
-    final themeModel = Provider.of<ThemeModel>(context);
-
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Ephemeral and App State',
-      theme: themeModel.isDark ? ThemeData.dark() : ThemeData.light(),
-      home: const CounterScreen(),
-    );
-  }
-}
-
-// Manages the app-wide theme state.
-class ThemeModel with ChangeNotifier {
-  bool _isDark = false;
-
-  // Returns true if dark mode is enabled.
-  bool get isDark => _isDark;
-
-  // Switches the app theme between light and dark mode.
-  void toggleTheme() {
-    _isDark = !_isDark;
-    notifyListeners();
-  }
-}
-
-// First screen: counter using ephemeral state.
-class CounterScreen extends StatefulWidget {
-  const CounterScreen({super.key});
-
-  @override
-  State<CounterScreen> createState() => _CounterScreenState();
-}
-
-// Stores and updates the local counter value.
-class _CounterScreenState extends State<CounterScreen> {
-  int _counter = 0;
-
-  // Increases the counter using setState.
-  void _incrementCounter() {
-    setState(() {
-      _counter++;
-    });
-  }
-
-  // Builds the counter screen.
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Counter Screen'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.brightness_6),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const ThemeScreen()),
-              );
+    return ChangeNotifierProvider(
+      create: (_) => ThemeProvider(),
+      child: ScreenUtilInit(
+        designSize: const Size(412, 715),
+        minTextAdapt: true,
+        splitScreenMode: true,
+        builder: (build, child) {
+          final themeModel = build.watch<ThemeProvider>();
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: ThemeData.light(),
+            darkTheme: ThemeData.dark(),
+            themeMode: themeModel.isDark ? ThemeMode.dark : ThemeMode.light,
+            title: 'E-Commerce App',
+            initialRoute: '/home',
+            routes: {
+              '/home': (context) => const HomeScreen(),
+              '/settings': (context) => const SettingsScreen(),
             },
-          ),
-        ],
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            const SizedBox(height: 10),
-            Text('$_counter', style: const TextStyle(fontSize: 40)),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        child: const Icon(Icons.add),
-      ),
-    );
-  }
-}
-
-// Second screen: theme switch using app state.
-class ThemeScreen extends StatelessWidget {
-  const ThemeScreen({super.key});
-
-  // Builds the theme switch screen.
-  @override
-  Widget build(BuildContext context) {
-    final themeModel = Provider.of<ThemeModel>(context);
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Theme Screen')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            SwitchListTile(
-              title: const Text('Dark Mode'),
-              subtitle: const Text('Switch between light and dark theme'),
-              secondary: Icon(
-                themeModel.isDark ? Icons.dark_mode : Icons.light_mode,
-              ),
-              value: themeModel.isDark,
-              onChanged: (_) => themeModel.toggleTheme(),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
