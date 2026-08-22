@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import 'cart_screen.dart';
+import 'profile_screen.dart';
 import 'product_screen.dart';
-
 import '../widgets/custom_text.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -19,11 +20,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final routeArguments = ModalRoute.of(context)?.settings.arguments;
+    final userData = routeArguments is Map<String, dynamic>
+        ? routeArguments
+        : <String, dynamic>{};
+    final firstName = userData['firstName'] ?? widget.username;
+    final profileTitle = firstName.toString().isEmpty ? 'Profile' : firstName;
+
     return PopScope(
       canPop: false,
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
+          backgroundColor: _selectedIndex == 2
+              ? const Color(0xFF3F51A3)
+              : null,
           elevation: 2,
           title: _selectedIndex == 0
               ? Image.asset(
@@ -34,26 +45,31 @@ class _HomeScreenState extends State<HomeScreen> {
                   text: (_selectedIndex == 1)
                       ? 'Cart'
                       : (_selectedIndex == 2)
-                      ? 'Profile'
+                      ? profileTitle
                       : 'Home',
                   fontSize: 20.sp,
-                  color: Colors.teal,
+                  color: _selectedIndex == 2 ? Colors.white : Colors.teal,
                   fontWeight: FontWeight.w600,
                 ),
           actions: [
             IconButton(
-              icon: Icon(Icons.settings, size: 24.sp),
+              icon: Icon(
+                Icons.settings,
+                size: 24.sp,
+                color: _selectedIndex == 2 ? Colors.white : null,
+              ),
               onPressed: () => Navigator.pushNamed(context, '/settings'),
             ),
           ],
         ),
+
         body: PageView(
           physics: const NeverScrollableScrollPhysics(),
           controller: _pageController,
           children: const <Widget>[
             ProductScreen(),
-            Center(child: Text('Chat')),
-            Center(child: Text('Profile')),
+            CartScreen(),
+            ProfileScreen(),
           ],
           onPageChanged: (page) {
             setState(() {
@@ -61,13 +77,30 @@ class _HomeScreenState extends State<HomeScreen> {
             });
           },
         ),
+
+        floatingActionButton: _selectedIndex == 1
+            ? null
+            : FloatingActionButton(
+                backgroundColor: Colors.amber,
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Chat button clicked')),
+                  );
+                },
+                child: const Icon(Icons.chat, color: Colors.black),
+              ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+
         bottomNavigationBar: BottomNavigationBar(
           showSelectedLabels: false,
           showUnselectedLabels: false,
           onTap: _onTappedBar,
           items: const [
             BottomNavigationBarItem(icon: Icon(Icons.shop_2), label: 'Shop'),
-            BottomNavigationBarItem(icon: Icon(Icons.chat), label: 'Chat'),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.shopping_cart),
+              label: 'Cart',
+            ),
             BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
           ],
           currentIndex: _selectedIndex,
