@@ -47,7 +47,7 @@ Nagdagdagdin ako ng enhancements: cart screen na nagpapakita ng cart products mu
 
 - Lab Activity 4 - Persistent Authentication:
 
-Ang Lab Activity 4 ay tungkol sa persistent authentication gamit ang DummyJSON API, `SharedPreferences`, `UserService`, `User` model, `SplashScreen`, at `SignInScreen`. Ang `UserService` ang responsable sa pag-login ng user sa API endpoint, pag-save ng user data sa local storage, pagkuha ulit ng saved data, pag-check kung logged in ang user, at pag-logout.
+Gumawa ako ng authentication flow gamit ang DummyJSON API, `SharedPreferences`, `UserService`, `User` model, `SplashScreen`, at `SignInScreen`. Ang `UserService` ang responsable sa pag-login ng user sa API endpoint, pag-save ng user data sa local storage, pagkuha ulit ng saved data, pag-check kung logged in ang user, at pag-logout.
 
 Ang `User` model ang nagco-convert ng API response into Dart object para mas madali gamitin ang fields tulad ng id, username, email, firstName, lastName, gender, image, accessToken, at refreshToken. Pagkatapos mag-login, sine-save ang user data sa `SharedPreferences` para kahit i-restart ang app, matatandaan pa rin ng application kung naka-login ang user.
 
