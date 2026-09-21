@@ -56,3 +56,12 @@ Sa flow ng app, ang `SplashScreen` ang unang screen na binubuksan. Dito chine-ch
 Mas malinaw ang updated design pattern dahil hiwalay ang bawat responsibility. Ang `models/user.dart` ay para sa user data format, ang `services/user_service.dart` ay para sa authentication at local storage logic, at ang screens tulad ng splash, sign-in, profile, at cart ay para sa UI at navigation. Dahil dito, hindi nahahalo ang API logic sa UI code.
 
 Para sa enhancements, gumawa ako ng custom UI para sa splash screen at sign-in screen. Gumawa rin ako ng `ProfileScreen` na nagre-render ng saved user data gamit ang `User` model. Sa cart screen, ginamit ang saved user id mula sa authenticated user para ang cart data ay manggaling sa `/carts/user/{userId}` endpoint. Dahil dito, ang cart na lumalabas ay naka-base sa kasalukuyang naka-login na user.
+
+
+- Lab Activity 5 - Firebase Authentication:
+
+Sa activity na ito, dinagdagan ko ang authentication system ng DummyJSON at Firebase login. Sa DummyJSON, sine-send ng `UserService` ang username at password sa `/auth/login`, tapos sine-save ang user data at token sa `SharedPreferences`. Sa Firebase naman, ginagamit ang email at password para sa signup at sign-in.
+
+Gumawa rin ako ng signup form na may first name, last name, age, contact number, username, email, at password validation. Ang `UserService` ang naghahandle ng sign-in, account creation, sign-out, username update, password change, at account deletion. Sa `ProfileScreen`, ipinapakita ang details depende kung DummyJSON o Firebase ang login type.
+
+Mas secure at practical ang Firebase dahil hindi kailangang mag-store ng password sa application. May persistent session, automatic token management, at puwedeng i-manage ang users sa Firebase Console. Dahil hiwalay ang authentication logic sa UI, mas organized at madaling i-maintain ang code.

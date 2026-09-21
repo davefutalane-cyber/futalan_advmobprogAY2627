@@ -1,9 +1,13 @@
 // packages
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
+import 'screens/signup_screen.dart';
+// Firebase configuration
+import 'firebase_options.dart';
 
 // screens
 import 'screens/home_screen.dart';
@@ -14,15 +18,16 @@ import 'screens/splash_screen.dart';
 // providers
 import 'providers/theme_provider.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]).then((
-    _,
-  ) async {
-    await dotenv.load(fileName: 'assets/.env');
-    runApp(const RoblesAdvMobProg());
-  });
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+
+  await dotenv.load(fileName: 'assets/.env');
+
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  runApp(const RoblesAdvMobProg());
 }
 
 class RoblesAdvMobProg extends StatelessWidget {
@@ -38,6 +43,7 @@ class RoblesAdvMobProg extends StatelessWidget {
         splitScreenMode: true,
         builder: (build, child) {
           final themeModel = build.watch<ThemeProvider>();
+
           return MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: ThemeData.light(),
@@ -48,6 +54,10 @@ class RoblesAdvMobProg extends StatelessWidget {
             routes: {
               '/': (context) => const SplashScreen(),
               '/signin': (context) => const SignInScreen(),
+
+              // Enhancement 2: Firebase signup screen.
+              '/signup': (context) => const SignUpScreen(),
+
               '/home': (context) => const HomeScreen(),
               '/settings': (context) => const SettingsScreen(),
             },

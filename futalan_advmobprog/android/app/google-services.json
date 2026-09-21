@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "524800531870",
+    "project_id": "futalan-advmobprog-firebase",
+    "storage_bucket": "futalan-advmobprog-firebase.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:524800531870:android:47961e4f65103823920a8f",
+        "android_client_info": {
+          "package_name": "com.example.futalan_advmobprog"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDstWV7hnDd26izJOHG216y_yfMbHPCtQY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

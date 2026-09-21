@@ -89,7 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
                 child: const Icon(Icons.chat, color: Colors.black),
               ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
 
         bottomNavigationBar: BottomNavigationBar(
           showSelectedLabels: false,
