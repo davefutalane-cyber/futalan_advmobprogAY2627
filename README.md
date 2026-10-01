@@ -65,3 +65,9 @@ Sa activity na ito, dinagdagan ko ang authentication system ng DummyJSON at Fire
 Gumawa rin ako ng signup form na may first name, last name, age, contact number, username, email, at password validation. Ang `UserService` ang naghahandle ng sign-in, account creation, sign-out, username update, password change, at account deletion. Sa `ProfileScreen`, ipinapakita ang details depende kung DummyJSON o Firebase ang login type.
 
 Mas secure at practical ang Firebase dahil hindi kailangang mag-store ng password sa application. May persistent session, automatic token management, at puwedeng i-manage ang users sa Firebase Console. Dahil hiwalay ang authentication logic sa UI, mas organized at madaling i-maintain ang code.
+
+- Lab Activity 6 - Firebase Cloud Firestore Chat:
+
+Sa activity na ito, gumawa ako ng real-time chat gamit ang Firebase Cloud Firestore. Ang `Users` collection ay naglalaman ng profile ng bawat registered user, habang ang `chat_rooms` collection at `messages` subcollection ay naglalaman ng conversations at messages.
+
+Gumamit ako ng sorted user IDs para pareho ang chat room ng dalawang users. Hindi kasama ang kasalukuyang logged-in user sa chat list at naka-block din ang self-chat para maiwasan ang `uid_uid` chat room at maling sender/receiver status.

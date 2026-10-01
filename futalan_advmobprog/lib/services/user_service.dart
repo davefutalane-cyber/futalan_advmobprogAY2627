@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -8,8 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../constants.dart';
 import '../models/user.dart';
 
-// Enhancement 1:
-// ValueNotifier that can notify listeners when the user session changes.
+// Notifies listeners whenever the active user session changes.
 ValueNotifier<UserService> userService = ValueNotifier<UserService>(
   UserService(),
 );
@@ -17,21 +17,17 @@ ValueNotifier<UserService> userService = ValueNotifier<UserService>(
 class UserService {
   Map<String, dynamic> data = {};
 
-  // Enhancement 1:
-  // Firebase Authentication instance used by all Firebase auth functions.
   final firebase_auth.FirebaseAuth firebaseAuth =
       firebase_auth.FirebaseAuth.instance;
 
-  // Enhancement 1:
-  // Returns the currently authenticated Firebase user.
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
   firebase_auth.User? get currentUser => firebaseAuth.currentUser;
 
-  // Enhancement 1:
-  // Allows the application to listen to Firebase login/logout changes.
   Stream<firebase_auth.User?> get authStateChanges =>
       firebaseAuth.authStateChanges();
 
-  // Existing DummyJSON login function.
+  // DummyJSON login.
   Future<Map<String, dynamic>> loginUser(
     String username,
     String password,
@@ -48,20 +44,17 @@ class UserService {
 
     if (response.statusCode == 200) {
       data = jsonDecode(response.body);
-
-      // Enhancement 1:
-      // Remember that the current login came from DummyJSON.
       data['loginType'] = 'dummyJson';
 
       await saveUserData(data);
 
       return data;
-    } else {
-      throw Exception(response.body);
     }
+
+    throw Exception(response.body);
   }
 
-  // Existing function that saves DummyJSON user information.
+  // Saves DummyJSON user information locally.
   Future<void> saveUserData(Map<String, dynamic> userData) async {
     final prefs = await SharedPreferences.getInstance();
     final user = User.fromJson(userData);
@@ -76,21 +69,19 @@ class UserService {
     await prefs.setString('accessToken', user.accessToken);
     await prefs.setString('refreshToken', user.refreshToken);
 
-    // Enhancement 1:
-    // Save the current authentication provider.
     await prefs.setString(
       'loginType',
       userData['loginType']?.toString() ?? 'dummyJson',
     );
 
     if (userData.containsKey('token')) {
-      await prefs.setString('token', userData['token'] ?? '');
+      await prefs.setString('token', userData['token']?.toString() ?? '');
     } else if (user.accessToken.isNotEmpty) {
       await prefs.setString('token', user.accessToken);
     }
   }
 
-  // Existing function for retrieving locally saved user details.
+  // Retrieves locally saved user information.
   Future<Map<String, dynamic>> getUserData() async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -114,11 +105,11 @@ class UserService {
 
   Future<User> getUser() async {
     final userData = await getUserData();
+
     return User.fromJson(userData);
   }
 
-  // Enhancement 1:
-  // Checks either the Firebase session or the saved DummyJSON token.
+  // Checks the Firebase session or saved DummyJSON token.
   Future<bool> isLoggedIn() async {
     final prefs = await SharedPreferences.getInstance();
     final loginType = prefs.getString('loginType');
@@ -132,7 +123,7 @@ class UserService {
     return token != null && token.isNotEmpty;
   }
 
-  // Enhancement 1: Firebase sign-in function.
+  // Signs in using Firebase Authentication.
   Future<firebase_auth.UserCredential> signIn({
     required String email,
     required String password,
@@ -150,14 +141,16 @@ class UserService {
 
     await _saveFirebaseSession(firebaseUser);
 
-    userService.value = this;
+    // Creates or updates the user's Firestore document.
+    // This also supports Firebase users created before Lab Activity 6.
+    await _syncFirestoreProfile(firebaseUser);
+
     userService.value = this;
 
     return userCredential;
   }
 
-  // Enhancement 2:
-  // Creates a Firebase account and saves all required signup fields.
+  // Creates a Firebase account and stores its profile in Firestore.
   Future<firebase_auth.UserCredential> createAccount({
     required String fName,
     required String lName,
@@ -167,8 +160,14 @@ class UserService {
     required String emailAddress,
     required String password,
   }) async {
+    final cleanedFirstName = fName.trim();
+    final cleanedLastName = lName.trim();
+    final cleanedContactNumber = contactNo.trim();
+    final cleanedUsername = username.trim();
+    final cleanedEmail = emailAddress.trim().toLowerCase();
+
     final userCredential = await firebaseAuth.createUserWithEmailAndPassword(
-      email: emailAddress.trim(),
+      email: cleanedEmail,
       password: password,
     );
 
@@ -178,26 +177,35 @@ class UserService {
       throw Exception('Firebase account could not be created.');
     }
 
-    // Enhancement 2:
     // Store the username as the Firebase display name.
-    await firebaseUser.updateDisplayName(username.trim());
+    await firebaseUser.updateDisplayName(cleanedUsername);
     await firebaseUser.reload();
 
     final updatedUser = firebaseAuth.currentUser ?? firebaseUser;
 
     await _saveFirebaseSession(updatedUser);
 
-    // Enhancement 2:
+    // Save the complete user profile in Cloud Firestore.
+    await _syncFirestoreProfile(
+      updatedUser,
+      firstName: cleanedFirstName,
+      lastName: cleanedLastName,
+      age: age,
+      contactNo: cleanedContactNumber,
+      username: cleanedUsername,
+      isNewAccount: true,
+    );
+
     // Save the additional profile information locally.
-    // The password is never stored in SharedPreferences.
+    // The password is intentionally not stored.
     final prefs = await SharedPreferences.getInstance();
 
-    await prefs.setString('firstName', fName.trim());
-    await prefs.setString('lastName', lName.trim());
+    await prefs.setString('firstName', cleanedFirstName);
+    await prefs.setString('lastName', cleanedLastName);
     await prefs.setInt('age', age);
-    await prefs.setString('contactNo', contactNo.trim());
-    await prefs.setString('username', username.trim());
-    await prefs.setString('email', emailAddress.trim());
+    await prefs.setString('contactNo', cleanedContactNumber);
+    await prefs.setString('username', cleanedUsername);
+    await prefs.setString('email', cleanedEmail);
     await prefs.setString('loginType', 'firebase');
 
     userService.value = this;
@@ -205,8 +213,57 @@ class UserService {
     return userCredential;
   }
 
-  // Enhancement 1:
-  // Saves the Firebase token and basic Firebase user information.
+  // Creates or updates Users/{firebaseUid} in Cloud Firestore.
+  Future<void> _syncFirestoreProfile(
+    firebase_auth.User firebaseUser, {
+    String? firstName,
+    String? lastName,
+    int? age,
+    String? contactNo,
+    String? username,
+    bool isNewAccount = false,
+  }) async {
+    final userReference = _firestore.collection('Users').doc(firebaseUser.uid);
+
+    final cleanedUsername = username?.trim() ?? '';
+    final firebaseDisplayName = firebaseUser.displayName?.trim() ?? '';
+
+    final profile = <String, dynamic>{
+      'uid': firebaseUser.uid,
+      'email': firebaseUser.email?.trim().toLowerCase() ?? '',
+      'username': cleanedUsername.isNotEmpty
+          ? cleanedUsername
+          : firebaseDisplayName,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+
+    // Only add createdAt during account registration. Avoiding a preliminary
+    // Firestore read also prevents an offline get() from failing the signup
+    // after Firebase Authentication has already created the account.
+    if (isNewAccount) {
+      profile['createdAt'] = FieldValue.serverTimestamp();
+    }
+
+    if (firstName != null) {
+      profile['firstName'] = firstName.trim();
+    }
+
+    if (lastName != null) {
+      profile['lastName'] = lastName.trim();
+    }
+
+    if (age != null) {
+      profile['age'] = age;
+    }
+
+    if (contactNo != null) {
+      profile['contactNo'] = contactNo.trim();
+    }
+
+    await userReference.set(profile, SetOptions(merge: true));
+  }
+
+  // Saves Firebase session information locally.
   Future<void> _saveFirebaseSession(firebase_auth.User firebaseUser) async {
     final prefs = await SharedPreferences.getInstance();
     final token = await firebaseUser.getIdToken(true);
@@ -222,9 +279,8 @@ class UserService {
     await prefs.setString('loginType', 'firebase');
   }
 
-  // Enhancement 3:
   // Signs out and removes only the active session.
-  // Profile information is preserved for the same device.
+  // Profile information is preserved on the device.
   Future<void> signOut() async {
     await firebaseAuth.signOut();
 
@@ -237,7 +293,7 @@ class UserService {
     userService.value = this;
   }
 
-  // Enhancement 1: Updates the Firebase display name.
+  // Updates the username in Firebase Auth, Firestore, and local storage.
   Future<void> updateUsername({required String username}) async {
     final updatedUsername = username.trim();
 
@@ -245,47 +301,55 @@ class UserService {
       throw Exception('Username is required.');
     }
 
-    if (currentUser == null) {
+    final firebaseUser = currentUser;
+
+    if (firebaseUser == null) {
       throw Exception('No Firebase user is currently signed in.');
     }
 
-    await currentUser!.updateDisplayName(updatedUsername);
-    await currentUser!.reload();
+    await firebaseUser.updateDisplayName(updatedUsername);
+    await firebaseUser.reload();
+
+    final refreshedUser = firebaseAuth.currentUser ?? firebaseUser;
+
+    await _syncFirestoreProfile(refreshedUser, username: updatedUsername);
 
     final prefs = await SharedPreferences.getInstance();
+
     await prefs.setString('username', updatedUsername);
 
     userService.value = this;
-    userService.value = this;
   }
 
-  // Enhancement 1:
-  // Reauthenticates the user before deleting the account.
+  // Reauthenticates and deletes both the Firestore profile
+  // and Firebase Authentication account.
   Future<void> deleteAccount({
     required String email,
     required String password,
   }) async {
-    if (currentUser == null) {
+    final firebaseUser = currentUser;
+
+    if (firebaseUser == null) {
       throw Exception('No Firebase user is currently signed in.');
     }
 
     final firebase_auth.AuthCredential credential = firebase_auth
         .EmailAuthProvider.credential(email: email.trim(), password: password);
 
-    await currentUser!.reauthenticateWithCredential(credential);
+    await firebaseUser.reauthenticateWithCredential(credential);
 
-    await currentUser!.delete();
-    await firebaseAuth.signOut();
+    // Remove the user from the chat list before deleting authentication.
+    await _firestore.collection('Users').doc(firebaseUser.uid).delete();
+
+    await firebaseUser.delete();
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
 
     userService.value = this;
-    userService.value = this;
   }
 
-  // Enhancement 1:
-  // Reauthenticates using the current password before changing it.
+  // Reauthenticates before changing the Firebase password.
   Future<void> resetPasswordFromCurrentPassword({
     required String currentPassword,
     required String newPassword,
@@ -295,7 +359,9 @@ class UserService {
       throw Exception('New password must contain at least 6 characters.');
     }
 
-    if (currentUser == null) {
+    final firebaseUser = currentUser;
+
+    if (firebaseUser == null) {
       throw Exception('No Firebase user is currently signed in.');
     }
 
@@ -305,14 +371,12 @@ class UserService {
           password: currentPassword,
         );
 
-    await currentUser!.reauthenticateWithCredential(credential);
-
-    await currentUser!.updatePassword(newPassword);
-    await currentUser!.getIdToken(true);
+    await firebaseUser.reauthenticateWithCredential(credential);
+    await firebaseUser.updatePassword(newPassword);
+    await firebaseUser.getIdToken(true);
   }
 
-  // Enhancement 1:
-  // Kept for compatibility with the existing ProfileScreen logout call.
+  // Kept for compatibility with ProfileScreen.
   Future<void> logout() async {
     try {
       await signOut();

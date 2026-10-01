@@ -160,32 +160,29 @@ class _CartScreenState extends State<CartScreen> {
                                   ),
                                 ),
                                 SizedBox(width: 8.w),
-                                SizedBox(
-                                  width: 92.w,
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    children: [
-                                      _quantityButton(
-                                        icon: Icons.remove,
-                                        onPressed: () =>
-                                            _changeQuantity(cart, product, -1),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _quantityButton(
+                                      icon: Icons.remove,
+                                      onPressed: () =>
+                                          _changeQuantity(cart, product, -1),
+                                    ),
+                                    SizedBox(
+                                      width: 28.w,
+                                      child: CustomText(
+                                        text: product.quantity.toString(),
+                                        fontSize: 16.sp,
+                                        fontWeight: FontWeight.bold,
+                                        textAlign: TextAlign.center,
                                       ),
-                                      SizedBox(
-                                        width: 28.w,
-                                        child: CustomText(
-                                          text: product.quantity.toString(),
-                                          fontSize: 16.sp,
-                                          fontWeight: FontWeight.bold,
-                                          textAlign: TextAlign.center,
-                                        ),
-                                      ),
-                                      _quantityButton(
-                                        icon: Icons.add,
-                                        onPressed: () =>
-                                            _changeQuantity(cart, product, 1),
-                                      ),
-                                    ],
-                                  ),
+                                    ),
+                                    _quantityButton(
+                                      icon: Icons.add,
+                                      onPressed: () =>
+                                          _changeQuantity(cart, product, 1),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
